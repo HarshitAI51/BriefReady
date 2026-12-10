@@ -1,12 +1,44 @@
-{
-  "project_type": "website",
-  "items": [
-    "Target audience and primary conversion goal",
-    "Required pages and site navigation structure",
-    "E-commerce / payment gateway & currency requirements",
-    "CMS or admin panel requirements",
-    "Brand guidelines, copywriting, and imagery ownership",
-    "Domain, hosting, and third-party integrations",
-    "Responsive breakpoints, SEO, and launch deadline"
-  ]
-}
+[
+  {
+    "id": "website_001",
+    "category": "project_scope",
+    "decision": "Initial number of products or pages",
+    "priority_weight": 9
+  },
+  {
+    "id": "website_002",
+    "category": "functionality",
+    "decision": "Required website functionality",
+    "priority_weight": 9
+  },
+  {
+    "id": "website_003",
+    "category": "design",
+    "decision": "Design references and brand guidelines",
+    "priority_weight": 6
+  },
+  {
+    "id": "website_004",
+    "category": "content",
+    "decision": "Content and image responsibilities",
+    "priority_weight": 6
+  },
+  {
+    "id": "website_005",
+    "category": "timeline",
+    "decision": "Expected launch date and milestones",
+    "priority_weight": 9
+  },
+  {
+    "id": "website_006",
+    "category": "technical",
+    "decision": "Hosting and technical constraints",
+    "priority_weight": 5
+  },
+  {
+    "id": "website_007",
+    "category": "budget",
+    "decision": "Project budget and payment expectations",
+    "priority_weight": 5
+  }
+]

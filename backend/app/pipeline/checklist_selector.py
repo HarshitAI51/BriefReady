@@ -16,7 +16,10 @@ def select_checklist(project_type: ProjectType) -> list[str]:
     if not candidate.exists():
         candidate = CHECKLISTS_DIR / "generic.json"
     with candidate.open("r", encoding="utf-8") as f:
-        return json.load(f).get("items", [])
+        data = json.load(f)
+    if isinstance(data, list):
+        return [str(item.get("decision", "")).strip() for item in data if item.get("decision")]
+    return data.get("items", [])
 
 
 def list_project_templates() -> list[ProjectTemplateItem]:

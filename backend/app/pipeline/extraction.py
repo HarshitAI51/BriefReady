@@ -3,8 +3,15 @@ from typing import Any
 
 from app.logging.logger import get_logger
 from app.pipeline.preprocess import PreprocessedInput
+from app.providers.gemini import GeminiProvider
 from app.providers.model_router import ModelRouter
-from app.providers.prompts import EXTRACTION_SYSTEM_PROMPT, build_extraction_user_prompt
+from app.providers.prompts import (
+    EXTRACTION_SYSTEM_PROMPT,
+    SYSTEM_PROMPT,
+    build_extraction_prompt,
+    build_extraction_user_prompt,
+)
+from app.schemas.ai_extraction import AIExtractionResponse
 from app.schemas.enums import ProjectType
 from app.utils.exceptions import ProviderError
 
@@ -41,6 +48,27 @@ class ExtractionOutput:
     provider: str
     model: str
     degraded: bool
+
+
+class ExtractionService:
+    """Standalone extraction service using AIExtractionResponse."""
+
+    def __init__(self, provider: GeminiProvider) -> None:
+        self.provider = provider
+
+    async def extract(
+        self,
+        original_text: str,
+        project_type: str,
+        checklist: list[dict] | list[str],
+    ) -> AIExtractionResponse:
+        user_prompt = build_extraction_prompt(
+            original_text=original_text,
+            project_type=project_type,
+            checklist=checklist,
+        )
+        complete_prompt = SYSTEM_PROMPT + "\n\n" + user_prompt
+        return await self.provider.generate_analysis(complete_prompt)
 
 
 def _clamp_score(value: Any, default: float = 5.0) -> float:

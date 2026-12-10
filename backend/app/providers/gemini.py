@@ -1,10 +1,18 @@
+import asyncio
 import json
 from typing import Any
 
-import httpx
+from google import genai
+from google.genai import types
 
+from app.config import get_settings
 from app.providers.base import AIProvider
+from app.schemas.ai_extraction import AIExtractionResponse
 from app.utils.exceptions import ProviderError
+
+
+class GeminiProviderError(ProviderError):
+    """Raised when Gemini analysis fails."""
 
 
 def parse_json_payload(raw_text: str) -> dict[str, Any]:
@@ -19,55 +27,89 @@ def parse_json_payload(raw_text: str) -> dict[str, Any]:
     try:
         parsed = json.loads(cleaned)
     except json.JSONDecodeError as exc:
-        raise ProviderError(f"Provider returned invalid JSON: {exc}") from exc
+        raise GeminiProviderError(f"Provider returned invalid JSON: {exc}") from exc
     if not isinstance(parsed, dict):
-        raise ProviderError("Provider JSON root must be an object.")
+        raise GeminiProviderError("Provider JSON root must be an object.")
     return parsed
 
 
 class GeminiProvider(AIProvider):
     name = "gemini"
 
-    def __init__(self, api_key: str, model: str = "gemini-2.5-flash", timeout_seconds: int = 30) -> None:
-        self.api_key = api_key.strip()
-        self.model = model
-        self.timeout_seconds = timeout_seconds
+    def __init__(
+        self,
+        api_key: str | None = None,
+        model: str | None = None,
+        timeout_seconds: int | None = None,
+    ) -> None:
+        settings = get_settings()
+        self.api_key = (api_key if api_key is not None else settings.gemini_api_key).strip()
+        self.model = model or settings.gemini_model
+        self.timeout_seconds = (
+            timeout_seconds if timeout_seconds is not None else settings.provider_timeout_seconds
+        )
+        self._client = genai.Client(api_key=self.api_key) if self.api_key else None
 
     def is_configured(self) -> bool:
         return bool(self.api_key)
+
+    async def generate_analysis(self, prompt: str) -> AIExtractionResponse:
+        if not self.is_configured() or self._client is None:
+            raise GeminiProviderError("Gemini API key is not configured.")
+
+        try:
+            response = await asyncio.wait_for(
+                self._client.aio.models.generate_content(
+                    model=self.model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        temperature=0.1,
+                        response_mime_type="application/json",
+                        response_schema=AIExtractionResponse,
+                    ),
+                ),
+                timeout=self.timeout_seconds,
+            )
+        except TimeoutError as exc:
+            raise GeminiProviderError("Gemini request timed out.") from exc
+        except Exception as exc:
+            raise GeminiProviderError(f"Gemini request failed: {type(exc).__name__}") from exc
+
+        if not getattr(response, "text", None):
+            raise GeminiProviderError("Gemini returned an empty response.")
+
+        try:
+            return AIExtractionResponse.model_validate_json(response.text)
+        except Exception as exc:
+            raise GeminiProviderError(f"Gemini output failed schema validation: {exc}") from exc
 
     async def generate_structured_analysis(
         self,
         system_prompt: str,
         user_prompt: str,
     ) -> dict[str, Any]:
-        if not self.is_configured():
-            raise ProviderError("Gemini API key is not configured.")
-
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self.model}:generateContent?key={self.api_key}"
-        )
-        body = {
-            "systemInstruction": {"parts": [{"text": system_prompt}]},
-            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-            "generationConfig": {
-                "temperature": 0.1,
-                "responseMimeType": "application/json",
-            },
-        }
+        if not self.is_configured() or self._client is None:
+            raise GeminiProviderError("Gemini API key is not configured.")
 
         try:
-            async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
-                response = await client.post(url, json=body)
-                response.raise_for_status()
-        except httpx.HTTPError as exc:
-            raise ProviderError(f"Gemini request failed: {exc}") from exc
+            response = await asyncio.wait_for(
+                self._client.aio.models.generate_content(
+                    model=self.model,
+                    contents=user_prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_prompt,
+                        temperature=0.1,
+                        response_mime_type="application/json",
+                    ),
+                ),
+                timeout=self.timeout_seconds,
+            )
+        except TimeoutError as exc:
+            raise GeminiProviderError("Gemini request timed out.") from exc
+        except Exception as exc:
+            raise GeminiProviderError(f"Gemini request failed: {type(exc).__name__}") from exc
 
-        data = response.json()
-        try:
-            text = data["candidates"][0]["content"]["parts"][0]["text"]
-        except (KeyError, IndexError, TypeError) as exc:
-            raise ProviderError(f"Unexpected Gemini response shape: {exc}") from exc
+        if not getattr(response, "text", None):
+            raise GeminiProviderError("Gemini returned an empty response.")
 
-        return parse_json_payload(text)
+        return parse_json_payload(response.text)
