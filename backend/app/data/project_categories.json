@@ -1,0 +1,40 @@
+{
+  "categories": [
+    {
+      "id": "website",
+      "name": "Website Development",
+      "description": "Marketing sites, e-commerce stores, landing pages, and web applications.",
+      "keywords": ["website", "web app", "landing page", "e-commerce", "ecommerce", "shopify", "wordpress", "checkout", "product pages", "domain", "hosting", "seo"]
+    },
+    {
+      "id": "ui_ux",
+      "name": "UI/UX Design",
+      "description": "Wireframes, user flows, prototypes, design systems, and interface redesigns.",
+      "keywords": ["ui/ux", "ui ux", "wireframe", "prototype", "figma", "user flow", "design system", "usability", "ux research", "mockup", "redesign"]
+    },
+    {
+      "id": "mobile_app",
+      "name": "Mobile Application",
+      "description": "iOS, Android, or cross-platform mobile apps with store deployment.",
+      "keywords": ["mobile app", "ios", "android", "flutter", "react native", "app store", "play store", "push notification", "iphone", "smartphone app"]
+    },
+    {
+      "id": "graphic_design",
+      "name": "Graphic Design",
+      "description": "Brand identity, logos, packaging, social media kits, and print collateral.",
+      "keywords": ["logo", "branding", "brand identity", "flyer", "poster", "packaging", "brochure", "typography", "color palette", "illustrator", "print"]
+    },
+    {
+      "id": "video_editing",
+      "name": "Video Editing",
+      "description": "Short-form reels, YouTube edits, motion graphics, color grading, and audio sync.",
+      "keywords": ["video", "youtube", "reel", "tiktok", "editing", "footage", "b-roll", "subtitles", "captions", "color grading", "motion graphics", "premiere"]
+    },
+    {
+      "id": "generic",
+      "name": "Generic Project",
+      "description": "General creative, technical, or consulting projects.",
+      "keywords": []
+    }
+  ]
+}

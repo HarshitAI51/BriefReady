@@ -1,0 +1,12 @@
+{
+  "project_type": "mobile_app",
+  "items": [
+    "Target platforms (iOS, Android, or cross-platform)",
+    "Core user flows and authentication requirements",
+    "Offline support, push notifications, and device APIs",
+    "Backend API and database ownership",
+    "App Store / Google Play account & submission responsibility",
+    "Design assets / Figma handoff expectations",
+    "Target release timeline and testing scope"
+  ]
+}

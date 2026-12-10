@@ -1,0 +1,12 @@
+{
+  "project_type": "video_editing",
+  "items": [
+    "Target platform and aspect ratio (16:9, 9:16, 1:1)",
+    "Raw footage volume, resolution, and delivery method",
+    "Expected final video length and pacing style",
+    "Captions, motion graphics, B-roll, and music licensing",
+    "Color grading and audio mixing requirements",
+    "Number of revision rounds",
+    "Final export format and deadline"
+  ]
+}

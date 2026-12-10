@@ -1,0 +1,12 @@
+{
+  "project_type": "ui_ux",
+  "items": [
+    "Product type and target user personas",
+    "Number of screens / key user flows in scope",
+    "Fidelity level (wireframes, high-fidelity UI, interactive prototype)",
+    "Design tool and handoff format (e.g., Figma)",
+    "Existing brand guidelines or design system",
+    "User research or usability testing expectations",
+    "Revision rounds and delivery schedule"
+  ]
+}

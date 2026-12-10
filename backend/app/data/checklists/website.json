@@ -1,0 +1,12 @@
+{
+  "project_type": "website",
+  "items": [
+    "Target audience and primary conversion goal",
+    "Required pages and site navigation structure",
+    "E-commerce / payment gateway & currency requirements",
+    "CMS or admin panel requirements",
+    "Brand guidelines, copywriting, and imagery ownership",
+    "Domain, hosting, and third-party integrations",
+    "Responsive breakpoints, SEO, and launch deadline"
+  ]
+}
