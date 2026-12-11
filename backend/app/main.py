@@ -1,9 +1,13 @@
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.router import api_router
 from app.config import get_settings
+from app.db.database import init_db
 from app.logging.logger import configure_logging
 from app.utils.exceptions import BriefReadyError
 
@@ -11,19 +15,23 @@ from app.utils.exceptions import BriefReadyError
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
+    init_db()
+
+    uploads_dir = Path(__file__).resolve().parents[1] / "uploads"
+    uploads_dir.mkdir(parents=True, exist_ok=True)
 
     app = FastAPI(
         title="BriefReady API",
-        version="1.0.0",
-        description="AI-powered client requirements analysis",
+        version="2.0.0",
+        description="AI-powered client requirements analysis & project collaboration platform",
     )
 
     app.add_middleware(
         CORSMiddleware,
         allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
         allow_credentials=False,
-        allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "Authorization"],
     )
 
     @app.exception_handler(BriefReadyError)
@@ -37,6 +45,7 @@ def create_app() -> FastAPI:
             "docs": "/docs",
         }
 
+    app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
     app.include_router(api_router)
     return app
 

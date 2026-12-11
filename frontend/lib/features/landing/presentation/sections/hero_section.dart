@@ -55,7 +55,7 @@ class HeroSection extends StatelessWidget {
                     runSpacing: 12,
                     children: [
                       PrimaryButton(
-                        label: 'Try BriefReady',
+                        label: 'Get Started',
                         icon: Icons.arrow_forward_rounded,
                         isLight: true,
                         onPressed: () => context.go('/app'),

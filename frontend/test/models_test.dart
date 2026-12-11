@@ -1,65 +1,77 @@
-import 'package:briefready_web/features/analysis/models/analysis_model.dart';
-import 'package:briefready_web/features/analysis/models/requirement_model.dart';
-import 'package:briefready_web/features/questions/models/question_model.dart';
+import 'package:briefready_web/features/projects/models/project_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('AnalysisModel parses backend AnalyzeResponse contract', () {
+  test('ProjectDetail parses backend project & questions contract', () {
     final json = {
-      'analysis_id': 'analysis_001',
-      'project_type': 'website',
-      'status': 'completed',
-      'requirements': [
+      'id': 'proj_001',
+      'name': 'NovaCart Order Portal',
+      'project_type': 'SaaS / Web App',
+      'client_name': 'Sarah Jenkins',
+      'client_email': 'sarah@novacart.io',
+      'client_company': 'NovaCart',
+      'deadline': '2026-02-01',
+      'budget': '\$6,500',
+      'link_status': 'analyzed',
+      'share_token': 'abc123token',
+      'clarity_score': 88,
+      'ai_summary': 'Client confirmed Stripe checkout.',
+      'question_count': 1,
+      'answered_count': 1,
+      'created_at': '2026-01-01T00:00:00Z',
+      'updated_at': '2026-01-02T00:00:00Z',
+      'submitted_at': '2026-01-02T00:00:00Z',
+      'client_request': 'Need an order tracking portal with Stripe.',
+      'special_notes': 'Use Stripe Hosted Checkout.',
+      'analysis': {
+        'confirmed_requirements': [
+          {
+            'title': 'Stripe Checkout',
+            'detail': 'Use Stripe for card payments.',
+            'category': 'Payments',
+            'evidence': 'with Stripe',
+          },
+        ],
+        'unclear_items': [],
+        'missing_items': [],
+        'developer_suggestions': [],
+        'brief_sections': {
+          'overview': 'Order tracking portal.',
+          'scope_included': ['Stripe Checkout'],
+          'out_of_scope': [],
+          'deliverables': ['Web App'],
+          'risks_and_assumptions': [],
+        },
+      },
+      'questions': [
         {
-          'id': 'req_001',
-          'title': 'Product pages',
-          'description': 'Dedicated product pages.',
-          'status': 'confirmed',
-          'evidence': {'quote': 'product pages', 'start': 10, 'end': 23},
+          'id': 'q_001',
+          'project_id': 'proj_001',
+          'question_text': 'Approve checkout layout?',
+          'question_type': 'approval',
+          'options': [],
+          'is_required': true,
+          'image_url': '/uploads/wireframe.png',
+          'image_caption': 'Checkout v1',
+          'developer_note': 'Review before coding.',
+          'ai_generated': true,
+          'order_index': 0,
+          'client_answer': 'Approved',
+          'client_agreed': true,
+          'client_comment': 'Looks great!',
+          'answered_at': '2026-01-02T00:00:00Z',
+          'created_at': '2026-01-01T00:00:00Z',
         },
       ],
-      'question_groups': [
-        {
-          'category': 'functionality',
-          'title': 'Features and Functionality',
-          'questions': [
-            {
-              'id': 'q_001',
-              'text': 'Which payment gateways should be supported?',
-              'category': 'functionality',
-              'linked_requirement_ids': ['req_001'],
-              'priority': 'high',
-              'priority_score': 8.5,
-              'priority_reason': 'Impacts checkout scope.',
-            },
-          ],
-        },
-      ],
-      'brief': {
-        'overview': 'E-commerce website',
-        'confirmed_scope': ['Product pages'],
-        'deliverables': ['Product pages (confirmed)'],
-        'timeline': 'To be confirmed',
-        'client_responsibilities': [],
-        'unresolved_items': ['Payment gateways'],
-      },
-      'metadata': {
-        'provider': 'gemini',
-        'model': 'gemini-2.5-flash',
-        'processing_time_ms': 1200,
-        'degraded': false,
-      },
     };
 
-    final model = AnalysisModel.fromJson(
-      json,
-      originalText: 'I want a product pages website.',
-    );
+    final project = ProjectDetail.fromJson(json);
 
-    expect(model.analysisId, 'analysis_001');
-    expect(model.requirements.first.status, RequirementStatus.confirmed);
-    expect(model.questionGroups.first.questions.first.priority, QuestionPriority.high);
-    expect(model.brief.timeline, 'To be confirmed');
-    expect(model.metadata.provider, 'gemini');
+    expect(project.id, 'proj_001');
+    expect(project.linkStatus, LinkStatus.analyzed);
+    expect(project.clarityScore, 88);
+    expect(project.analysis.confirmedRequirements.first.title, 'Stripe Checkout');
+    expect(project.questions.first.questionType, QuestionType.approval);
+    expect(project.questions.first.clientAgreed, true);
   });
 }
