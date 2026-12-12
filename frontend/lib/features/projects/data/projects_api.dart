@@ -210,6 +210,84 @@ class ProjectsApi {
     }
   }
 
+  Future<ProjectDetail> updateBrief(
+    String projectId,
+    ProjectBriefSections brief,
+  ) async {
+    try {
+      final response = await _client.dio.patch<Map<String, dynamic>>(
+        '/api/v1/projects/$projectId/brief',
+        data: brief.toJson(),
+      );
+      return ProjectDetail.fromJson(response.data ?? const {});
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  Future<({String filename, String markdown})> exportBriefMarkdown(
+    String projectId,
+  ) async {
+    try {
+      final response = await _client.dio
+          .get<Map<String, dynamic>>('/api/v1/projects/$projectId/export');
+      final data = response.data ?? const {};
+      return (
+        filename: data['filename'] as String? ?? 'project-brief.md',
+        markdown: data['markdown'] as String? ?? '',
+      );
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  Future<List<ProjectQuestion>> reorderQuestions(
+    String projectId,
+    List<String> questionIds,
+  ) async {
+    try {
+      final response = await _client.dio.post<List<dynamic>>(
+        '/api/v1/projects/$projectId/questions/reorder',
+        data: {'question_ids': questionIds},
+      );
+      final list = response.data ?? const [];
+      return list
+          .whereType<Map<String, dynamic>>()
+          .map(ProjectQuestion.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  Future<ProjectDetail> generateMilestones(String projectId) async {
+    try {
+      final response = await _client.dio.post<Map<String, dynamic>>(
+        '/api/v1/projects/$projectId/milestones/generate',
+      );
+      return ProjectDetail.fromJson(response.data ?? const {});
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  Future<ProjectDetail> updateMilestones(
+    String projectId,
+    List<ProjectMilestone> milestones,
+  ) async {
+    try {
+      final response = await _client.dio.patch<Map<String, dynamic>>(
+        '/api/v1/projects/$projectId/milestones',
+        data: {
+          'milestones': milestones.map((m) => m.toJson()).toList(),
+        },
+      );
+      return ProjectDetail.fromJson(response.data ?? const {});
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
   Future<String> uploadBase64Image(String filename, String dataBase64) async {
     try {
       final response = await _client.dio.post<Map<String, dynamic>>(

@@ -257,7 +257,9 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Thank you, ${form.clientName}!',
+                  form.clientName.trim().isNotEmpty
+                      ? 'Thank you, ${form.clientName.trim()}!'
+                      : 'Thank you!',
                   style: AppTypography.sectionHeading(isMobile: true)
                       .copyWith(fontSize: 24),
                   textAlign: TextAlign.center,

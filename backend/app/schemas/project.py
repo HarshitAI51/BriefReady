@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field
 
 QuestionType = Literal["yes_no", "single_choice", "multi_choice", "text", "approval"]
 LinkStatus = Literal["draft", "shared", "submitted", "analyzed"]
+MilestoneStatus = Literal["planned", "in_progress", "done"]
 
 
 class ProjectCreate(BaseModel):
@@ -130,3 +131,33 @@ class ClientFormViewOut(BaseModel):
     link_status: LinkStatus
     submitted_at: str | None = None
     questions: list[QuestionOut] = Field(default_factory=list)
+
+
+class BriefSectionsUpdate(BaseModel):
+    overview: str = Field(default="", max_length=4000)
+    scope_included: list[str] = Field(default_factory=list)
+    out_of_scope: list[str] = Field(default_factory=list)
+    deliverables: list[str] = Field(default_factory=list)
+    risks_and_assumptions: list[str] = Field(default_factory=list)
+
+
+class QuestionReorderRequest(BaseModel):
+    question_ids: list[str] = Field(..., min_length=1)
+
+
+class MilestoneItem(BaseModel):
+    id: str = Field(default="", max_length=80)
+    title: str = Field(..., min_length=2, max_length=200)
+    description: str = Field(default="", max_length=1000)
+    estimated_days: float = Field(default=1.0, ge=0.25, le=365.0)
+    tasks: list[str] = Field(default_factory=list)
+    status: MilestoneStatus = "planned"
+
+
+class MilestonesUpdateRequest(BaseModel):
+    milestones: list[MilestoneItem] = Field(default_factory=list)
+
+
+class ProjectExportOut(BaseModel):
+    filename: str
+    markdown: str

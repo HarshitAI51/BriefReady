@@ -6,7 +6,9 @@ from typing import Any
 
 from app.db.database import get_connection
 from app.schemas.project import (
+    BriefSectionsUpdate,
     ClientAnswerItem,
+    MilestoneItem,
     ProjectCreate,
     ProjectDetailOut,
     ProjectSummaryOut,
@@ -431,3 +433,117 @@ def save_client_submission(project_id: str, answers: list[ClientAnswerItem]) -> 
             (now, now, project_id),
         )
     return get_project(project_id)
+
+
+def _clean_str_list(values: list[str]) -> list[str]:
+    return [v.strip() for v in values if isinstance(v, str) and v.strip()]
+
+
+def update_project_brief(
+    project_id: str, brief: BriefSectionsUpdate
+) -> ProjectDetailOut | None:
+    """Update editable brief_sections inside analysis_json without losing other analysis data."""
+    existing = get_project(project_id)
+    if existing is None:
+        return None
+
+    updated_analysis = dict(existing.analysis)
+    updated_analysis["brief_sections"] = {
+        "overview": brief.overview.strip(),
+        "scope_included": _clean_str_list(brief.scope_included),
+        "out_of_scope": _clean_str_list(brief.out_of_scope),
+        "deliverables": _clean_str_list(brief.deliverables),
+        "risks_and_assumptions": _clean_str_list(brief.risks_and_assumptions),
+    }
+
+    now = _utc_now()
+    with get_connection() as conn:
+        conn.execute(
+            "UPDATE projects SET analysis_json = ?, updated_at = ? WHERE id = ?",
+            (json.dumps(updated_analysis), now, project_id),
+        )
+    return get_project(project_id)
+
+
+def update_project_milestones(
+    project_id: str, milestones: list[MilestoneItem] | list[dict[str, Any]]
+) -> ProjectDetailOut | None:
+    """Persist implementation milestones inside analysis_json."""
+    existing = get_project(project_id)
+    if existing is None:
+        return None
+
+    normalized: list[dict[str, Any]] = []
+    for item in milestones:
+        data = item.model_dump() if isinstance(item, MilestoneItem) else dict(item)
+        title = str(data.get("title") or "").strip()
+        if not title:
+            continue
+        m_id = str(data.get("id") or "").strip() or f"ms_{uuid.uuid4().hex[:8]}"
+        status_val = str(data.get("status") or "planned").strip()
+        if status_val not in ("planned", "in_progress", "done"):
+            status_val = "planned"
+        raw_days = data.get("estimated_days", 1.0)
+        try:
+            est_days = max(0.25, min(365.0, float(raw_days)))
+        except (TypeError, ValueError):
+            est_days = 1.0
+        tasks = _clean_str_list(list(data.get("tasks") or []))
+        normalized.append(
+            {
+                "id": m_id,
+                "title": title,
+                "description": str(data.get("description") or "").strip(),
+                "estimated_days": round(est_days, 2),
+                "tasks": tasks,
+                "status": status_val,
+            }
+        )
+
+    updated_analysis = dict(existing.analysis)
+    updated_analysis["milestones"] = normalized
+
+    now = _utc_now()
+    with get_connection() as conn:
+        conn.execute(
+            "UPDATE projects SET analysis_json = ?, updated_at = ? WHERE id = ?",
+            (json.dumps(updated_analysis), now, project_id),
+        )
+    return get_project(project_id)
+
+
+def reorder_questions(project_id: str, question_ids: list[str]) -> list[QuestionOut]:
+    """Reorder project questions deterministically based on provided question_ids."""
+    now = _utc_now()
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT id FROM questions WHERE project_id = ? ORDER BY order_index ASC, created_at ASC",
+            (project_id,),
+        ).fetchall()
+        existing_ids = [row["id"] for row in rows]
+        if not existing_ids:
+            return []
+
+        existing_set = set(existing_ids)
+        ordered: list[str] = []
+        seen: set[str] = set()
+        for qid in question_ids:
+            if qid in existing_set and qid not in seen:
+                ordered.append(qid)
+                seen.add(qid)
+        for qid in existing_ids:
+            if qid not in seen:
+                ordered.append(qid)
+
+        for idx, qid in enumerate(ordered):
+            conn.execute(
+                "UPDATE questions SET order_index = ? WHERE id = ? AND project_id = ?",
+                (idx, qid, project_id),
+            )
+        conn.execute("UPDATE projects SET updated_at = ? WHERE id = ?", (now, project_id))
+
+        updated_rows = conn.execute(
+            "SELECT * FROM questions WHERE project_id = ? ORDER BY order_index ASC, created_at ASC",
+            (project_id,),
+        ).fetchall()
+        return [_row_to_question(r) for r in updated_rows]
