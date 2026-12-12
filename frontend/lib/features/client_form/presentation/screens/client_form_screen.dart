@@ -8,6 +8,7 @@ import '../../../projects/data/projects_api.dart';
 import '../../../projects/models/project_model.dart';
 import '../../../projects/providers/projects_provider.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/loading_state.dart';
 import '../../../shared/widgets/primary_button.dart';
@@ -307,16 +308,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
               // Top Brand Strip
               Row(
                 children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: AppColors.blue,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.layers_rounded,
-                        color: AppColors.white, size: 17),
-                  ),
+                  const AppLogo(size: 32),
                   const SizedBox(width: 10),
                   Text(
                     'BRIEFREADY',

@@ -2,21 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/responsive/responsive_builder.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_container.dart';
-import '../../../shared/widgets/primary_button.dart';
+import '../../../shared/widgets/app_logo.dart';
 
 class LandingNavbar extends StatelessWidget {
   const LandingNavbar({
     super.key,
-    required this.onNavigateFeatures,
+    required this.onNavigateProblem,
     required this.onNavigateHowItWorks,
-    required this.onNavigateEvidence,
+    required this.onNavigateForms,
+    required this.onNavigateFaq,
   });
 
-  final VoidCallback onNavigateFeatures;
+  final VoidCallback onNavigateProblem;
   final VoidCallback onNavigateHowItWorks;
-  final VoidCallback onNavigateEvidence;
+  final VoidCallback onNavigateForms;
+  final VoidCallback onNavigateFaq;
 
   @override
   Widget build(BuildContext context) {
@@ -29,29 +32,18 @@ class LandingNavbar extends StatelessWidget {
               children: [
                 InkWell(
                   onTap: () => context.go('/'),
+                  borderRadius: BorderRadius.circular(10),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: AppColors.white,
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: const Icon(
-                          Icons.layers_rounded,
-                          size: 18,
-                          color: AppColors.blue,
-                        ),
-                      ),
+                      const AppLogo(size: 34),
                       const SizedBox(width: 10),
                       Text(
-                        'BRIEFREADY',
-                        style: AppTypography.label(color: AppColors.white).copyWith(
-                          fontSize: 15,
+                        'BriefReady',
+                        style: AppTypography.cardHeading().copyWith(
+                          fontSize: 17,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: 1.0,
+                          color: AppColors.navy,
                         ),
                       ),
                     ],
@@ -59,31 +51,81 @@ class LandingNavbar extends StatelessWidget {
                 ),
                 const Spacer(),
                 if (!isMobile) ...[
-                  _NavLink(label: 'Features', onTap: onNavigateFeatures),
-                  const SizedBox(width: 28),
-                  _NavLink(label: 'How it works', onTap: onNavigateHowItWorks),
-                  const SizedBox(width: 28),
-                  _NavLink(label: 'Evidence', onTap: onNavigateEvidence),
-                  const SizedBox(width: 28),
-                  PrimaryButton(
-                    label: 'Open Workspace',
-                    isLight: true,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.white.withValues(alpha: 0.78),
+                      borderRadius: AppRadius.pillRadius,
+                      border: Border.all(
+                        color: AppColors.white.withValues(alpha: 0.9),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _NavLink(label: 'The Problem', onTap: onNavigateProblem),
+                        const SizedBox(width: 22),
+                        _NavLink(label: 'How It Works', onTap: onNavigateHowItWorks),
+                        const SizedBox(width: 22),
+                        _NavLink(label: 'Client Forms', onTap: onNavigateForms),
+                        const SizedBox(width: 22),
+                        _NavLink(label: 'FAQ', onTap: onNavigateFaq),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  FilledButton(
                     onPressed: () => context.go('/app'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.blue,
+                      foregroundColor: AppColors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 13,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: AppRadius.pillRadius,
+                      ),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('Get Started'),
+                        SizedBox(width: 6),
+                        Icon(Icons.arrow_forward_rounded, size: 16),
+                      ],
+                    ),
                   ),
                 ] else ...[
+                  FilledButton(
+                    onPressed: () => context.go('/app'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.blue,
+                      foregroundColor: AppColors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: AppRadius.pillRadius,
+                      ),
+                    ),
+                    child: const Text('Get Started'),
+                  ),
+                  const SizedBox(width: 6),
                   PopupMenuButton<String>(
-                    icon: const Icon(Icons.menu_rounded, color: AppColors.white),
+                    icon: const Icon(Icons.menu_rounded, color: AppColors.navy),
                     onSelected: (value) {
-                      if (value == 'features') onNavigateFeatures();
+                      if (value == 'problem') onNavigateProblem();
                       if (value == 'how') onNavigateHowItWorks();
-                      if (value == 'evidence') onNavigateEvidence();
-                      if (value == 'app') context.go('/app');
+                      if (value == 'forms') onNavigateForms();
+                      if (value == 'faq') onNavigateFaq();
                     },
                     itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'features', child: Text('Features')),
-                      PopupMenuItem(value: 'how', child: Text('How it works')),
-                      PopupMenuItem(value: 'evidence', child: Text('Evidence')),
-                      PopupMenuItem(value: 'app', child: Text('Open Workspace')),
+                      PopupMenuItem(value: 'problem', child: Text('The Problem')),
+                      PopupMenuItem(value: 'how', child: Text('How It Works')),
+                      PopupMenuItem(value: 'forms', child: Text('Client Forms')),
+                      PopupMenuItem(value: 'faq', child: Text('FAQ')),
                     ],
                   ),
                 ],
@@ -108,12 +150,11 @@ class _NavLink extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Text(
           label,
-          style: AppTypography.supporting(
-            color: AppColors.white.withValues(alpha: 0.92),
-          ).copyWith(fontWeight: FontWeight.w600),
+          style: AppTypography.supporting(color: AppColors.navy)
+              .copyWith(fontWeight: FontWeight.w600, fontSize: 13.5),
         ),
       ),
     );

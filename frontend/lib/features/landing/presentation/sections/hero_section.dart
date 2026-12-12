@@ -2,97 +2,132 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/responsive/responsive_builder.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_container.dart';
-import '../../../shared/widgets/primary_button.dart';
-import '../../../shared/widgets/secondary_button.dart';
 import '../widgets/landing_navbar.dart';
 import '../widgets/product_preview.dart';
 
 class HeroSection extends StatelessWidget {
   const HeroSection({
     super.key,
-    required this.onNavigateFeatures,
+    required this.onNavigateProblem,
     required this.onNavigateHowItWorks,
-    required this.onNavigateEvidence,
+    required this.onNavigateForms,
+    required this.onNavigateFaq,
   });
 
-  final VoidCallback onNavigateFeatures;
+  final VoidCallback onNavigateProblem;
   final VoidCallback onNavigateHowItWorks;
-  final VoidCallback onNavigateEvidence;
+  final VoidCallback onNavigateForms;
+  final VoidCallback onNavigateFaq;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFFD6E7FF),
+            Color(0xFFB5D4FF),
+            Color(0xFFEAF2FF),
+            Color(0xFFFFFFFF),
+          ],
+          stops: [0.0, 0.42, 0.78, 1.0],
+        ),
+      ),
       child: Column(
         children: [
           LandingNavbar(
-            onNavigateFeatures: onNavigateFeatures,
+            onNavigateProblem: onNavigateProblem,
             onNavigateHowItWorks: onNavigateHowItWorks,
-            onNavigateEvidence: onNavigateEvidence,
+            onNavigateForms: onNavigateForms,
+            onNavigateFaq: onNavigateFaq,
           ),
           ResponsiveBuilder(
             builder: (context, isMobile, isTablet, isDesktop) {
-              final copy = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Turn unclear requests into clear projects.',
-                    style: AppTypography.heroHeadline(isMobile: isMobile),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    'Analyze client messages, uncover missing details, and create project-ready briefs before work begins.',
-                    style: AppTypography.body(
-                      color: AppColors.white.withValues(alpha: 0.92),
-                    ).copyWith(fontSize: 17),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  Wrap(
-                    spacing: 14,
-                    runSpacing: 12,
+              return Padding(
+                padding: EdgeInsets.only(
+                  top: isMobile ? 28 : 48,
+                  bottom: isMobile ? 36 : 64,
+                ),
+                child: AppContainer(
+                  child: Column(
                     children: [
-                      PrimaryButton(
-                        label: 'Get Started',
-                        icon: Icons.arrow_forward_rounded,
-                        isLight: true,
-                        onPressed: () => context.go('/app'),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 760),
+                        child: Column(
+                          children: [
+                            Text(
+                              'Understand your client before you start building.',
+                              style: AppTypography.heroHeadline(isMobile: isMobile)
+                                  .copyWith(color: AppColors.navy),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 18),
+                            Text(
+                              'Turn client messages into clear requirements, collect answers through a shareable form, and create a project brief.',
+                              style: AppTypography.body(color: const Color(0xFF42526E))
+                                  .copyWith(fontSize: isMobile ? 15.5 : 17.5),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 28),
+                            Wrap(
+                              spacing: 14,
+                              runSpacing: 12,
+                              alignment: WrapAlignment.center,
+                              children: [
+                                FilledButton(
+                                  onPressed: () => context.go('/app'),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: AppColors.blue,
+                                    foregroundColor: AppColors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 26,
+                                      vertical: 16,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: AppRadius.pillRadius,
+                                    ),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text('Get Started'),
+                                      SizedBox(width: 8),
+                                      Icon(Icons.arrow_forward_rounded, size: 17),
+                                    ],
+                                  ),
+                                ),
+                                FilledButton(
+                                  onPressed: onNavigateHowItWorks,
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: AppColors.navy,
+                                    foregroundColor: AppColors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 24,
+                                      vertical: 16,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: AppRadius.pillRadius,
+                                    ),
+                                  ),
+                                  child: const Text('See how it works'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                      SecondaryButton(
-                        label: 'See how it works',
-                        onDark: true,
-                        onPressed: onNavigateHowItWorks,
+                      SizedBox(height: isMobile ? 32 : 48),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 980),
+                        child: const ProductPreview(),
                       ),
                     ],
                   ),
-                ],
-              );
-
-              return Padding(
-                padding: EdgeInsets.only(
-                  top: isMobile ? 28 : 56,
-                  bottom: isMobile ? 48 : 88,
-                ),
-                child: AppContainer(
-                  child: isDesktop
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(flex: 6, child: copy),
-                            const SizedBox(width: 48),
-                            const Expanded(flex: 5, child: ProductPreview()),
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            copy,
-                            const SizedBox(height: 36),
-                            const ProductPreview(),
-                          ],
-                        ),
                 ),
               );
             },

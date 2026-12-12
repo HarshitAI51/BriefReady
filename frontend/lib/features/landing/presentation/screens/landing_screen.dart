@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import '../sections/audience_section.dart';
-import '../sections/evidence_section.dart';
-import '../sections/features_section.dart';
+import '../sections/client_forms_section.dart';
+import '../sections/faq_section.dart';
+import '../sections/final_brief_section.dart';
 import '../sections/final_cta_section.dart';
 import '../sections/footer_section.dart';
 import '../sections/hero_section.dart';
+import '../sections/problem_section.dart';
+import '../sections/product_preview_section.dart';
 import '../sections/workflow_section.dart';
 
 class LandingScreen extends StatefulWidget {
@@ -15,16 +18,17 @@ class LandingScreen extends StatefulWidget {
 }
 
 class _LandingScreenState extends State<LandingScreen> {
-  final _featuresKey = GlobalKey();
+  final _problemKey = GlobalKey();
   final _howItWorksKey = GlobalKey();
-  final _evidenceKey = GlobalKey();
+  final _formsKey = GlobalKey();
+  final _faqKey = GlobalKey();
 
   void _scrollTo(GlobalKey key) {
     final ctx = key.currentContext;
     if (ctx == null) return;
     Scrollable.ensureVisible(
       ctx,
-      duration: const Duration(milliseconds: 400),
+      duration: const Duration(milliseconds: 450),
       curve: Curves.easeOutCubic,
     );
   }
@@ -36,14 +40,32 @@ class _LandingScreenState extends State<LandingScreen> {
         child: Column(
           children: [
             HeroSection(
-              onNavigateFeatures: () => _scrollTo(_featuresKey),
+              onNavigateProblem: () => _scrollTo(_problemKey),
               onNavigateHowItWorks: () => _scrollTo(_howItWorksKey),
-              onNavigateEvidence: () => _scrollTo(_evidenceKey),
+              onNavigateForms: () => _scrollTo(_formsKey),
+              onNavigateFaq: () => _scrollTo(_faqKey),
             ),
+            KeyedSubtree(
+              key: _problemKey,
+              child: ProblemSection(
+                onHowItWorks: () => _scrollTo(_howItWorksKey),
+              ),
+            ),
+            KeyedSubtree(
+              key: _howItWorksKey,
+              child: const WorkflowSection(),
+            ),
+            const ProductPreviewSection(),
+            KeyedSubtree(
+              key: _formsKey,
+              child: const ClientFormsSection(),
+            ),
+            const FinalBriefSection(),
             const AudienceSection(),
-            KeyedSubtree(key: _featuresKey, child: const FeaturesSection()),
-            KeyedSubtree(key: _howItWorksKey, child: const WorkflowSection()),
-            KeyedSubtree(key: _evidenceKey, child: const EvidenceSection()),
+            KeyedSubtree(
+              key: _faqKey,
+              child: const FaqSection(),
+            ),
             const FinalCtaSection(),
             const FooterSection(),
           ],

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/responsive/responsive_builder.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../shared/widgets/app_logo.dart';
 
 class SidebarNavItem {
   const SidebarNavItem({
@@ -156,26 +157,7 @@ class _SidebarPanel extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               child: Row(
                 children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: AppColors.blue,
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.blue.withValues(alpha: 0.25),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.layers_rounded,
-                      size: 18,
-                      color: AppColors.white,
-                    ),
-                  ),
+                  const AppLogo(size: 34),
                   const SizedBox(width: 10),
                   Text(
                     'BriefReady',

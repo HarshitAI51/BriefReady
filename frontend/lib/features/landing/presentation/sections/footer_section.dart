@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_container.dart';
+import '../../../shared/widgets/app_logo.dart';
 
 class FooterSection extends StatelessWidget {
   const FooterSection({super.key});
@@ -15,25 +16,33 @@ class FooterSection extends StatelessWidget {
       child: AppContainer(
         child: Wrap(
           alignment: WrapAlignment.spaceBetween,
-          runSpacing: 12,
+          runSpacing: 14,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(
-              'BRIEFREADY',
-              style: AppTypography.label(color: AppColors.navy).copyWith(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.0,
-              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const AppLogo(size: 26),
+                const SizedBox(width: 8),
+                Text(
+                  'BriefReady',
+                  style: AppTypography.label(color: AppColors.navy).copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
             Wrap(
               spacing: 24,
               children: [
                 InkWell(
                   onTap: () => context.go('/app'),
-                  child: Text('Workspace', style: AppTypography.supporting()),
+                  child: Text('Projects Workspace',
+                      style: AppTypography.supporting()),
                 ),
-                Text('Evidence-Grounded Analysis', style: AppTypography.supporting()),
+                Text('Client Message → Form → Project Brief',
+                    style: AppTypography.supporting()),
               ],
             ),
           ],

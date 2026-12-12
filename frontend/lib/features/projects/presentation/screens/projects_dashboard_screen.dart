@@ -235,12 +235,12 @@ class _ProjectsDashboardScreenState
           ),
           icon: const Icon(Icons.refresh_rounded, size: 19),
         ),
-        CircleAvatar(
-          radius: 18,
-          backgroundColor: AppColors.blue,
-          child: Text(
-            'DV',
-            style: AppTypography.label(color: AppColors.white),
+        ClipOval(
+          child: Image.asset(
+            'assets/images/assistant_avatar.png',
+            width: 38,
+            height: 38,
+            fit: BoxFit.cover,
           ),
         ),
       ],
