@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../theme/app_spacing.dart';
-import '../responsive/breakpoints.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/responsive/breakpoints.dart';
 
 class AppContainer extends StatelessWidget {
   const AppContainer({

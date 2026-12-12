@@ -18,30 +18,27 @@ class AudienceSection extends StatelessWidget {
     ];
 
     return Container(
-      color: AppColors.white,
-      padding: const EdgeInsets.symmetric(vertical: 48),
+      color: AppColors.canvas,
+      padding: const EdgeInsets.symmetric(vertical: 56),
       child: AppContainer(
         child: Column(
           children: [
             Text(
-              'Built for the people behind projects',
-              style: AppTypography.supporting().copyWith(
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.3,
-              ),
+              'Built for people who work with clients.',
+              style: AppTypography.cardHeading().copyWith(fontSize: 22),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.md),
             Wrap(
-              spacing: 16,
+              spacing: 14,
               runSpacing: 12,
               alignment: WrapAlignment.center,
               children: [
                 for (final role in roles)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                     decoration: BoxDecoration(
-                      color: AppColors.canvas,
+                      color: AppColors.white,
                       borderRadius: AppRadius.pillRadius,
                       border: Border.all(color: AppColors.border),
                     ),
