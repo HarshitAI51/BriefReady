@@ -1,3 +1,5 @@
+import re
+
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.db import repository
@@ -6,16 +8,22 @@ from app.providers.model_router import ModelRouter
 from app.schemas.project import (
     AIQuestionPromptRequest,
     AnalyzeProjectRequest,
+    BriefSectionsUpdate,
+    MilestonesUpdateRequest,
     ProjectCreate,
     ProjectDetailOut,
+    ProjectExportOut,
     ProjectSummaryOut,
     ProjectUpdate,
     QuestionCreate,
     QuestionOut,
+    QuestionReorderRequest,
     QuestionUpdate,
 )
 from app.services.project_ai import (
     analyze_project_request,
+    build_project_brief_markdown,
+    generate_project_milestones,
     generate_questions_from_prompt,
 )
 
@@ -157,4 +165,54 @@ async def reactivate_client_form(project_id: str) -> ProjectDetailOut:
     _require_project(project_id)
     updated = repository.update_project(project_id, ProjectUpdate(link_status="shared"))
     assert updated is not None
+    return updated
+
+
+@router.patch("/{project_id}/brief", response_model=ProjectDetailOut)
+async def update_brief_sections(
+    project_id: str, payload: BriefSectionsUpdate
+) -> ProjectDetailOut:
+    updated = repository.update_project_brief(project_id, payload)
+    if updated is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return updated
+
+
+@router.get("/{project_id}/export", response_model=ProjectExportOut)
+async def export_project_brief(project_id: str) -> ProjectExportOut:
+    project = _require_project(project_id)
+    slug = re.sub(r"[^a-z0-9]+", "-", project.name.lower()).strip("-") or "project"
+    return ProjectExportOut(
+        filename=f"{slug}-brief.md",
+        markdown=build_project_brief_markdown(project),
+    )
+
+
+@router.post("/{project_id}/questions/reorder", response_model=list[QuestionOut])
+async def reorder_project_questions(
+    project_id: str, payload: QuestionReorderRequest
+) -> list[QuestionOut]:
+    _require_project(project_id)
+    return repository.reorder_questions(project_id, payload.question_ids)
+
+
+@router.post("/{project_id}/milestones/generate", response_model=ProjectDetailOut)
+async def generate_milestones(
+    project_id: str,
+    model_router: ModelRouter = Depends(get_model_router),
+) -> ProjectDetailOut:
+    project = _require_project(project_id)
+    milestones = await generate_project_milestones(project, model_router)
+    updated = repository.update_project_milestones(project_id, milestones)
+    assert updated is not None
+    return updated
+
+
+@router.patch("/{project_id}/milestones", response_model=ProjectDetailOut)
+async def update_milestones(
+    project_id: str, payload: MilestonesUpdateRequest
+) -> ProjectDetailOut:
+    updated = repository.update_project_milestones(project_id, payload.milestones)
+    if updated is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return updated

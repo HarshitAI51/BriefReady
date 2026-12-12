@@ -1,5 +1,6 @@
 import json
 import re
+import uuid
 from typing import Any
 
 from app.logging.logger import get_logger
@@ -420,6 +421,7 @@ async def analyze_project_request(
         "developer_suggestions": payload.get("developer_suggestions") or [],
         "brief_sections": payload.get("brief_sections") or {},
         "extracted_metadata": extracted_metadata,
+        "milestones": list(project.analysis.get("milestones") or []),
     }
     return clarity_score, ai_summary, analysis, suggested_questions, extracted_metadata
 
@@ -497,6 +499,8 @@ async def reanalyze_with_client_answers(
             "missing_items": payload.get("missing_items") or [],
             "developer_suggestions": payload.get("developer_suggestions") or [],
             "brief_sections": payload.get("brief_sections") or {},
+            "extracted_metadata": project.analysis.get("extracted_metadata") or {},
+            "milestones": list(project.analysis.get("milestones") or []),
         }
         return clarity_score, ai_summary, analysis
     except ProviderError as exc:
@@ -515,4 +519,234 @@ async def reanalyze_with_client_answers(
         updated_analysis = dict(project.analysis)
         updated_analysis["confirmed_requirements"] = existing_confirmed
         updated_analysis["unclear_items"] = []
-        return 88, f"Client {project.client_name} submitted all clarifications. Requirements are now confirmed and ready for development.", updated_analysis
+        client_label = project.client_name.strip() or "Client"
+        return 88, f"{client_label} submitted all clarifications. Requirements are now confirmed and ready for development.", updated_analysis
+
+
+MILESTONES_SYSTEM_PROMPT = """You are a senior technical project lead breaking down a confirmed software or creative project brief into a realistic, phased delivery roadmap.
+Return ONLY valid JSON matching this exact structure:
+{
+  "milestones": [
+    {
+      "title": "<short phase title, e.g. Phase 1: Architecture & Design Sign-off>",
+      "description": "<1-2 sentence outcome of this phase>",
+      "estimated_days": <number between 0.5 and 60>,
+      "tasks": ["<concrete task 1>", "<concrete task 2>", "<concrete task 3>"]
+    }
+  ]
+}
+Rules:
+- Generate 3 to 6 sequential milestones covering discovery/setup, core implementation, integrations, QA, and launch/handoff.
+- Base tasks directly on the confirmed requirements, deliverables, and client answers.
+- Keep each milestone focused with 2 to 5 actionable tasks.
+"""
+
+
+def _parse_milestones(raw_list: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw_list, list):
+        return []
+    parsed: list[dict[str, Any]] = []
+    for item in raw_list:
+        if not isinstance(item, dict):
+            continue
+        title = str(item.get("title") or "").strip()
+        if len(title) < 2:
+            continue
+        raw_days = item.get("estimated_days", 2)
+        try:
+            est_days = max(0.5, min(90.0, float(raw_days)))
+        except (TypeError, ValueError):
+            est_days = 2.0
+        raw_tasks = item.get("tasks") or []
+        tasks = [str(t).strip() for t in raw_tasks if str(t).strip()][:8] if isinstance(raw_tasks, list) else []
+        parsed.append(
+            {
+                "id": f"ms_{uuid.uuid4().hex[:8]}",
+                "title": title[:200],
+                "description": str(item.get("description") or "").strip()[:1000],
+                "estimated_days": round(est_days, 1),
+                "tasks": tasks,
+                "status": "planned",
+            }
+        )
+    return parsed
+
+
+def _fallback_milestones(project: ProjectDetailOut) -> list[dict[str, Any]]:
+    confirmed = project.analysis.get("confirmed_requirements") or []
+    brief = project.analysis.get("brief_sections") or {}
+    deliverables = brief.get("deliverables") or []
+
+    core_tasks = [
+        f"Implement {str(item.get('title') or 'Core feature').strip()}"
+        for item in confirmed[:4]
+        if isinstance(item, dict)
+    ] or [f"Build primary {project.project_type} workflow"]
+
+    handoff_tasks = [str(d).strip() for d in deliverables[:3] if str(d).strip()] or [
+        "End-to-end QA and responsive testing",
+        "Production deployment and documentation handoff",
+    ]
+
+    return [
+        {
+            "id": f"ms_{uuid.uuid4().hex[:8]}",
+            "title": "Phase 1: Architecture & Kickoff Alignment",
+            "description": f"Finalize technical setup, repository structure, and design specs for {project.name}.",
+            "estimated_days": 2.0,
+            "tasks": [
+                "Confirm remaining client form clarifications",
+                "Set up codebase, environments, and data schema",
+                "Review UI/UX wireframes and acceptance criteria",
+            ],
+            "status": "planned",
+        },
+        {
+            "id": f"ms_{uuid.uuid4().hex[:8]}",
+            "title": "Phase 2: Core Feature Implementation",
+            "description": "Deliver the confirmed primary user flows and business logic.",
+            "estimated_days": max(3.0, float(len(core_tasks) * 2)),
+            "tasks": core_tasks,
+            "status": "planned",
+        },
+        {
+            "id": f"ms_{uuid.uuid4().hex[:8]}",
+            "title": "Phase 3: QA, Polish & Launch Handoff",
+            "description": "Verify edge cases, complete client review, and ship to production.",
+            "estimated_days": 2.5,
+            "tasks": handoff_tasks,
+            "status": "planned",
+        },
+    ]
+
+
+async def generate_project_milestones(
+    project: ProjectDetailOut, model_router: ModelRouter
+) -> list[dict[str, Any]]:
+    """Generate a phased implementation roadmap and effort estimate for a project."""
+    brief = project.analysis.get("brief_sections") or {}
+    confirmed = project.analysis.get("confirmed_requirements") or []
+    user_prompt = (
+        f"Project Name: {project.name} ({project.project_type})\n"
+        f"Deadline: {project.deadline or 'Not specified'}\n"
+        f"Budget: {project.budget or 'Not specified'}\n"
+        f"Clarity Score: {project.clarity_score}%\n"
+        f"Summary: {project.ai_summary or project.client_request[:500]}\n"
+        f"Confirmed Requirements: {json.dumps(confirmed[:10])}\n"
+        f"Brief Sections: {json.dumps(brief)}\n"
+    )
+
+    try:
+        result = await model_router.generate_structured_analysis(
+            MILESTONES_SYSTEM_PROMPT, user_prompt
+        )
+        parsed = _parse_milestones(result.payload.get("milestones"))
+        if parsed:
+            return parsed
+    except ProviderError as exc:
+        logger.warning("Using fallback milestones due to provider error: %s", exc.message)
+
+    return _fallback_milestones(project)
+
+
+def build_project_brief_markdown(project: ProjectDetailOut) -> str:
+    """Render a complete, client-ready Markdown project brief from project state."""
+    analysis = project.analysis or {}
+    brief = analysis.get("brief_sections") or {}
+    confirmed = analysis.get("confirmed_requirements") or []
+    milestones = analysis.get("milestones") or []
+
+    client_bits = [b for b in (project.client_name, project.client_company) if b.strip()]
+    client_display = " / ".join(client_bits) if client_bits else "Not specified"
+    if project.client_email.strip():
+        client_display += f" ({project.client_email.strip()})"
+
+    lines: list[str] = [
+        f"# {project.name} — Project Brief",
+        "",
+        f"- **Project Type:** {project.project_type}",
+        f"- **Client:** {client_display}",
+        f"- **Target Deadline:** {project.deadline or 'To be confirmed'}",
+        f"- **Budget:** {project.budget or 'To be confirmed'}",
+        f"- **Clarity Score:** {project.clarity_score}%",
+        f"- **Status:** {project.link_status}",
+        "",
+        "## Overview",
+        str(brief.get("overview") or project.ai_summary or "Pending AI analysis.").strip(),
+        "",
+    ]
+
+    def _append_bullets(heading: str, items: list[Any], empty_msg: str) -> None:
+        lines.append(f"## {heading}")
+        cleaned = [str(x).strip() for x in items if str(x).strip()]
+        if not cleaned:
+            lines.append(f"- {empty_msg}")
+        else:
+            for item in cleaned:
+                lines.append(f"- {item}")
+        lines.append("")
+
+    _append_bullets("Scope Included", list(brief.get("scope_included") or []), "To be finalized.")
+    _append_bullets("Out of Scope", list(brief.get("out_of_scope") or []), "None specified.")
+    _append_bullets("Deliverables", list(brief.get("deliverables") or []), "To be finalized.")
+    _append_bullets(
+        "Risks & Assumptions",
+        list(brief.get("risks_and_assumptions") or []),
+        "None identified.",
+    )
+
+    if confirmed:
+        lines.append("## Confirmed Requirements")
+        for req in confirmed:
+            if not isinstance(req, dict):
+                continue
+            title = str(req.get("title") or "").strip()
+            detail = str(req.get("detail") or "").strip()
+            evidence = str(req.get("evidence") or "").strip()
+            if not title:
+                continue
+            bullet = f"- **{title}**"
+            if detail:
+                bullet += f": {detail}"
+            if evidence:
+                bullet += f' *(Evidence: "{evidence}")*'
+            lines.append(bullet)
+        lines.append("")
+
+    if milestones:
+        total_days = sum(float(m.get("estimated_days") or 0) for m in milestones if isinstance(m, dict))
+        lines.append(f"## Implementation Roadmap (~{total_days:g} est. days)")
+        for idx, ms in enumerate(milestones, start=1):
+            if not isinstance(ms, dict):
+                continue
+            title = str(ms.get("title") or f"Phase {idx}").strip()
+            est = ms.get("estimated_days")
+            status_str = str(ms.get("status") or "planned").replace("_", " ").title()
+            lines.append(f"### {idx}. {title} ({est}d • {status_str})")
+            if ms.get("description"):
+                lines.append(str(ms["description"]).strip())
+            for task in ms.get("tasks") or []:
+                if str(task).strip():
+                    lines.append(f"- [ ] {str(task).strip()}")
+            lines.append("")
+
+    answered_qs = [q for q in project.questions if q.answered_at is not None]
+    if answered_qs:
+        lines.append("## Client Clarifications")
+        for q in answered_qs:
+            ans = q.client_answer
+            if isinstance(ans, list):
+                ans_text = ", ".join(str(a) for a in ans)
+            elif isinstance(ans, bool):
+                ans_text = "Yes" if ans else "No"
+            elif ans is not None:
+                ans_text = str(ans)
+            else:
+                ans_text = "Approved" if q.client_agreed else "Requested Changes"
+            lines.append(f"- **Q:** {q.question_text}")
+            lines.append(f"  - **A:** {ans_text}")
+            if q.client_comment:
+                lines.append(f"  - **Comment:** {q.client_comment}")
+        lines.append("")
+
+    return "\n".join(lines).strip() + "\n"

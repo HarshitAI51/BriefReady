@@ -107,3 +107,11 @@ Response `200 OK`:
   }
 }
 ```
+
+## 5. Project Workspace Extensions
+
+- `PATCH /api/v1/projects/{project_id}/brief` — Update editable brief sections (`overview`, `scope_included`, `out_of_scope`, `deliverables`, `risks_and_assumptions`) while preserving extracted requirements and milestones.
+- `GET /api/v1/projects/{project_id}/export` — Export a complete client-ready Markdown brief (`filename`, `markdown`) including metadata, requirements, brief sections, implementation roadmap, and client clarifications.
+- `POST /api/v1/projects/{project_id}/questions/reorder` — Reorder client form questions deterministically using `{"question_ids": ["..."]}`.
+- `POST /api/v1/projects/{project_id}/milestones/generate` — Generate a phased AI implementation roadmap with estimated days and tasks (with deterministic fallback when no provider key is configured).
+- `PATCH /api/v1/projects/{project_id}/milestones` — Save edited milestones or update milestone status (`planned` | `in_progress` | `done`).

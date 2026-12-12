@@ -35,6 +35,82 @@ enum LinkStatus {
   }
 }
 
+enum MilestoneStatus {
+  planned('planned', 'Planned'),
+  inProgress('in_progress', 'In Progress'),
+  done('done', 'Done');
+
+  const MilestoneStatus(this.apiValue, this.label);
+  final String apiValue;
+  final String label;
+
+  static MilestoneStatus fromApi(String? value) {
+    return MilestoneStatus.values.firstWhere(
+      (e) => e.apiValue == value,
+      orElse: () => MilestoneStatus.planned,
+    );
+  }
+}
+
+class ProjectMilestone {
+  const ProjectMilestone({
+    required this.id,
+    required this.title,
+    this.description = '',
+    this.estimatedDays = 1.0,
+    this.tasks = const [],
+    this.status = MilestoneStatus.planned,
+  });
+
+  final String id;
+  final String title;
+  final String description;
+  final double estimatedDays;
+  final List<String> tasks;
+  final MilestoneStatus status;
+
+  ProjectMilestone copyWith({
+    String? id,
+    String? title,
+    String? description,
+    double? estimatedDays,
+    List<String>? tasks,
+    MilestoneStatus? status,
+  }) {
+    return ProjectMilestone(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      estimatedDays: estimatedDays ?? this.estimatedDays,
+      tasks: tasks ?? this.tasks,
+      status: status ?? this.status,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'description': description,
+      'estimated_days': estimatedDays,
+      'tasks': tasks,
+      'status': status.apiValue,
+    };
+  }
+
+  factory ProjectMilestone.fromJson(Map<String, dynamic> json) {
+    final rawTasks = json['tasks'] as List<dynamic>? ?? const [];
+    return ProjectMilestone(
+      id: json['id'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      estimatedDays: (json['estimated_days'] as num?)?.toDouble() ?? 1.0,
+      tasks: rawTasks.map((e) => e.toString()).toList(),
+      status: MilestoneStatus.fromApi(json['status'] as String?),
+    );
+  }
+}
+
 class ProjectQuestion {
   const ProjectQuestion({
     required this.id,
@@ -188,6 +264,16 @@ class ProjectBriefSections {
       risksAndAssumptions: strList('risks_and_assumptions'),
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'overview': overview,
+      'scope_included': scopeIncluded,
+      'out_of_scope': outOfScope,
+      'deliverables': deliverables,
+      'risks_and_assumptions': risksAndAssumptions,
+    };
+  }
 }
 
 class ProjectAnalysisData {
@@ -197,6 +283,7 @@ class ProjectAnalysisData {
     this.missingItems = const [],
     this.developerSuggestions = const [],
     this.briefSections = const ProjectBriefSections(),
+    this.milestones = const [],
   });
 
   final List<ConfirmedRequirementItem> confirmedRequirements;
@@ -204,13 +291,15 @@ class ProjectAnalysisData {
   final List<ClarificationGapItem> missingItems;
   final List<DeveloperSuggestionItem> developerSuggestions;
   final ProjectBriefSections briefSections;
+  final List<ProjectMilestone> milestones;
 
   bool get isEmpty =>
       confirmedRequirements.isEmpty &&
       unclearItems.isEmpty &&
       missingItems.isEmpty &&
       developerSuggestions.isEmpty &&
-      briefSections.overview.isEmpty;
+      briefSections.overview.isEmpty &&
+      milestones.isEmpty;
 
   factory ProjectAnalysisData.fromJson(Map<String, dynamic> json) {
     final confirmed = (json['confirmed_requirements'] as List<dynamic>? ?? [])
@@ -231,6 +320,10 @@ class ProjectAnalysisData {
         .toList();
     final briefJson =
         json['brief_sections'] as Map<String, dynamic>? ?? const {};
+    final milestones = (json['milestones'] as List<dynamic>? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .map(ProjectMilestone.fromJson)
+        .toList();
 
     return ProjectAnalysisData(
       confirmedRequirements: confirmed,
@@ -238,6 +331,7 @@ class ProjectAnalysisData {
       missingItems: missing,
       developerSuggestions: suggestions,
       briefSections: ProjectBriefSections.fromJson(briefJson),
+      milestones: milestones,
     );
   }
 }

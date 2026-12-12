@@ -42,6 +42,16 @@ void main() {
           'deliverables': ['Web App'],
           'risks_and_assumptions': [],
         },
+        'milestones': [
+          {
+            'id': 'ms_001',
+            'title': 'Phase 1: Stripe Setup',
+            'description': 'Integrate Stripe Hosted Checkout.',
+            'estimated_days': 3.5,
+            'tasks': ['Configure keys', 'Verify webhooks'],
+            'status': 'in_progress',
+          },
+        ],
       },
       'questions': [
         {
@@ -71,6 +81,9 @@ void main() {
     expect(project.linkStatus, LinkStatus.analyzed);
     expect(project.clarityScore, 88);
     expect(project.analysis.confirmedRequirements.first.title, 'Stripe Checkout');
+    expect(project.analysis.milestones.first.title, 'Phase 1: Stripe Setup');
+    expect(project.analysis.milestones.first.status, MilestoneStatus.inProgress);
+    expect(project.analysis.milestones.first.estimatedDays, 3.5);
     expect(project.questions.first.questionType, QuestionType.approval);
     expect(project.questions.first.clientAgreed, true);
   });

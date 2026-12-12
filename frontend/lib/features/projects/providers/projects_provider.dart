@@ -148,4 +148,39 @@ class ProjectDetailNotifier
     ref.invalidate(projectsListProvider);
     return updated;
   }
+
+  Future<ProjectDetail> updateBrief(ProjectBriefSections brief) async {
+    final updated =
+        await ref.read(projectsApiProvider).updateBrief(arg, brief);
+    state = AsyncValue.data(updated);
+    ref.invalidate(projectsListProvider);
+    return updated;
+  }
+
+  Future<({String filename, String markdown})> exportBriefMarkdown() {
+    return ref.read(projectsApiProvider).exportBriefMarkdown(arg);
+  }
+
+  Future<void> reorderQuestions(List<String> questionIds) async {
+    await ref.read(projectsApiProvider).reorderQuestions(arg, questionIds);
+    await refresh();
+  }
+
+  Future<ProjectDetail> generateMilestones() async {
+    final updated =
+        await ref.read(projectsApiProvider).generateMilestones(arg);
+    state = AsyncValue.data(updated);
+    ref.invalidate(projectsListProvider);
+    return updated;
+  }
+
+  Future<ProjectDetail> updateMilestones(
+    List<ProjectMilestone> milestones,
+  ) async {
+    final updated =
+        await ref.read(projectsApiProvider).updateMilestones(arg, milestones);
+    state = AsyncValue.data(updated);
+    ref.invalidate(projectsListProvider);
+    return updated;
+  }
 }
