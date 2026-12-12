@@ -26,13 +26,19 @@ def create_app() -> FastAPI:
         description="AI-powered client requirements analysis & project collaboration platform",
     )
 
+    
     app.add_middleware(
-        CORSMiddleware,
-        allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
-        allow_credentials=False,
-        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "Authorization"],
-    )
+    CORSMiddleware,
+    allow_origins=[
+        "https://sparkly-seahorse-fc4ff8.netlify.app",
+        "http://localhost:56058",
+        "http://localhost:3000",
+    ],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
     @app.exception_handler(BriefReadyError)
     async def handle_briefready_error(_: Request, exc: BriefReadyError) -> JSONResponse:
