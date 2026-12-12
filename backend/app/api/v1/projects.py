@@ -65,9 +65,19 @@ async def analyze_project(
     model_router: ModelRouter = Depends(get_model_router),
 ) -> ProjectDetailOut:
     project = _require_project(project_id)
-    clarity_score, ai_summary, analysis, suggested_questions = await analyze_project_request(
-        project, model_router
+    clarity_score, ai_summary, analysis, suggested_questions, extracted_meta = (
+        await analyze_project_request(project, model_router)
     )
+
+    updates: dict[str, str] = {}
+    if (not project.project_type or project.project_type.lower() == "auto-detect") and extracted_meta.get("project_type"):
+        updates["project_type"] = extracted_meta["project_type"]
+    for field in ("client_name", "client_company", "client_email", "deadline", "budget"):
+        if not getattr(project, field) and extracted_meta.get(field):
+            updates[field] = extracted_meta[field]
+    if updates:
+        repository.update_project(project_id, ProjectUpdate(**updates))
+
     repository.save_project_analysis(
         project_id=project_id,
         clarity_score=clarity_score,

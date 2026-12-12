@@ -29,16 +29,17 @@ class ProjectsListNotifier extends AsyncNotifier<List<ProjectSummary>> {
 
   Future<ProjectDetail> createProject({
     required String name,
-    required String projectType,
-    required String clientName,
-    required String clientEmail,
-    required String clientCompany,
-    required String deadline,
-    required String budget,
+    String projectType = 'Auto-detect',
+    String clientName = '',
+    String clientEmail = '',
+    String clientCompany = '',
+    String deadline = '',
+    String budget = '',
     required String clientRequest,
-    required String specialNotes,
+    String specialNotes = '',
+    bool autoAnalyze = true,
   }) async {
-    final created = await ref.read(projectsApiProvider).createProject(
+    var created = await ref.read(projectsApiProvider).createProject(
           name: name,
           projectType: projectType,
           clientName: clientName,
@@ -49,6 +50,9 @@ class ProjectsListNotifier extends AsyncNotifier<List<ProjectSummary>> {
           clientRequest: clientRequest,
           specialNotes: specialNotes,
         );
+    if (autoAnalyze) {
+      created = await ref.read(projectsApiProvider).analyzeProject(created.id);
+    }
     await refresh();
     return created;
   }

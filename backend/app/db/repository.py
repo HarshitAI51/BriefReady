@@ -117,7 +117,7 @@ def create_project(data: ProjectCreate) -> ProjectDetailOut:
             (
                 project_id,
                 data.name.strip(),
-                data.project_type.strip() or "Web App",
+                data.project_type.strip() or "Auto-detect",
                 data.client_name.strip(),
                 data.client_email.strip(),
                 data.client_company.strip(),

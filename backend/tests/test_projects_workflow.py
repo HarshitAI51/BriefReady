@@ -238,3 +238,31 @@ def test_full_project_and_client_submission_workflow(client: TestClient) -> None
     reactivate_resp = client.post(f"/api/v1/projects/{project_id}/reactivate")
     assert reactivate_resp.status_code == 200
     assert reactivate_resp.json()["link_status"] == "shared"
+
+
+
+def test_minimal_project_extracts_metadata_and_asks_missing_questions(
+    client: TestClient,
+) -> None:
+
+    create_resp = client.post(
+        "/api/v1/projects",
+        json={
+            "name": "PulseFit App",
+            "client_request": "We need a mobile app for gym members to book trainers. Contact me at alex@pulsefit.co.",
+        },
+    )
+    assert create_resp.status_code == 201
+    created = create_resp.json()
+    assert created["project_type"] == "Auto-detect"
+    assert created["client_name"] == ""
+
+    analyze_resp = client.post(f"/api/v1/projects/{created['id']}/analyze")
+    assert analyze_resp.status_code == 200
+    analyzed = analyze_resp.json()
+    assert analyzed["project_type"] == "Mobile App"
+    assert analyzed["client_email"] == "alex@pulsefit.co"
+
+    question_texts = " ".join(q["question_text"].lower() for q in analyzed["questions"])
+    assert "budget" in question_texts
+    assert "deadline" in question_texts or "timeline" in question_texts

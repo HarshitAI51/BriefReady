@@ -1,4 +1,5 @@
 import json
+import re
 from typing import Any
 
 from app.logging.logger import get_logger
@@ -13,6 +14,14 @@ Return ONLY valid JSON matching this exact structure:
 {
   "clarity_score": <integer 0-100>,
   "ai_summary": "<2-3 sentence executive summary of what is clear vs what needs clarification>",
+  "extracted_metadata": {
+    "project_type": "<one of: SaaS / Web App | Mobile App | E-Commerce | AI / Automation | API / Backend | Design / Branding | Website | Other>",
+    "client_name": "<client person name if explicitly mentioned in message, else empty string>",
+    "client_company": "<company or brand name if mentioned in message, else empty string>",
+    "client_email": "<email address if mentioned in message, else empty string>",
+    "deadline": "<target date or timeline if mentioned in message, else empty string>",
+    "budget": "<budget or price range if mentioned in message, else empty string>"
+  },
   "confirmed_requirements": [
     {"title": "<short title>", "detail": "<clear requirement>", "category": "<Platform|Auth|Payments|UI/UX|Data|Integrations|Timeline|General>", "evidence": "<exact short quote from client request>"}
   ],
@@ -43,7 +52,10 @@ Return ONLY valid JSON matching this exact structure:
   }
 }
 Rules:
-- Generate 4 to 7 high-impact suggested_questions using a mix of yes_no, single_choice, multi_choice, and text types so the client can answer quickly like a polished form.
+- Extract any client name, company, email, project type, budget, and deadline ONLY if present in the client request. Do NOT invent them.
+- If budget is NOT mentioned in the client request, include a suggested_question asking for the client's budget range.
+- If deadline/timeline is NOT mentioned in the client request, include a suggested_question asking for the target launch date or timeline.
+- Generate 4 to 8 high-impact suggested_questions using a mix of yes_no, single_choice, multi_choice, and text types so the client can answer quickly like a polished form.
 - For yes_no, text, and approval types, options must be [].
 - For single_choice and multi_choice, provide 2 to 5 concise options.
 - Ground confirmed_requirements in the client's actual words.
@@ -132,11 +144,119 @@ def _parse_suggested_questions(raw_list: Any) -> list[QuestionCreate]:
     return result
 
 
+def _extract_heuristic_metadata(project: ProjectDetailOut) -> dict[str, str]:
+    text = project.client_request
+    lowered = text.lower()
+
+    email_match = re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", text)
+    budget_match = re.search(
+        r"(?:[$€£¥₹]\s?\d+(?:,\d{3})*(?:\.\d+)?|\b\d+(?:,\d{3})*\s?(?:usd|eur|gbp|inr|dollars?)\b)",
+        text,
+        re.IGNORECASE,
+    )
+    deadline_match = re.search(
+        r"\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|"
+        r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}(?:,\s*\d{4})?|"
+        r"in\s+\d+\s+(?:days?|weeks?|months?))\b",
+        text,
+        re.IGNORECASE,
+    )
+
+    project_type = project.project_type
+    if not project_type or project_type.lower() == "auto-detect":
+        if any(k in lowered for k in ("mobile app", "ios", "android", "flutter")):
+            project_type = "Mobile App"
+        elif any(k in lowered for k in ("e-commerce", "ecommerce", "shop", "store", "checkout", "product")):
+            project_type = "E-Commerce"
+        elif any(k in lowered for k in ("ai", "chatbot", "automation", "llm", "agent")):
+            project_type = "AI / Automation"
+        elif any(k in lowered for k in ("logo", "brand", "figma", "ui/ux", "design")):
+            project_type = "Design / Branding"
+        elif any(k in lowered for k in ("api", "backend", "microservice")):
+            project_type = "API / Backend"
+        else:
+            project_type = "SaaS / Web App"
+
+    return {
+        "project_type": project_type,
+        "client_name": project.client_name or "",
+        "client_company": project.client_company or "",
+        "client_email": project.client_email
+        or (email_match.group(0).rstrip(".,;:!?") if email_match else ""),
+        "deadline": project.deadline or (deadline_match.group(0) if deadline_match else ""),
+        "budget": project.budget or (budget_match.group(0) if budget_match else ""),
+    }
+
+
+def _ensure_missing_metadata_questions(
+    questions: list[QuestionCreate],
+    project: ProjectDetailOut,
+    extracted_metadata: dict[str, str],
+) -> list[QuestionCreate]:
+    existing_text = " ".join(q.question_text.lower() for q in questions)
+    result = list(questions)
+
+    effective_deadline = project.deadline.strip() or extracted_metadata.get("deadline", "").strip()
+    if not effective_deadline and not any(
+        w in existing_text for w in ("deadline", "timeline", "launch date", "when do you need")
+    ):
+        result.append(
+            QuestionCreate(
+                question_text="What is your target deadline or expected launch timeline?",
+                question_type="text",
+                options=[],
+                is_required=True,
+                developer_note="Not specified in the initial message; helps plan milestones.",
+                ai_generated=True,
+            )
+        )
+
+    effective_budget = project.budget.strip() or extracted_metadata.get("budget", "").strip()
+    if not effective_budget and not any(
+        w in existing_text for w in ("budget", "cost", "price", "investment")
+    ):
+        result.append(
+            QuestionCreate(
+                question_text="What is your estimated budget range for this project?",
+                question_type="single_choice",
+                options=[
+                    "Under $1,000",
+                    "$1,000 - $3,000",
+                    "$3,000 - $8,000",
+                    "$8,000+",
+                    "Flexible / Need estimate",
+                ],
+                is_required=True,
+                developer_note="Helps us recommend the right scope and architecture.",
+                ai_generated=True,
+            )
+        )
+
+    effective_client = project.client_name.strip() or extracted_metadata.get("client_name", "").strip()
+    if not effective_client and not any(
+        w in existing_text for w in ("your name", "company name", "contact")
+    ):
+        result.append(
+            QuestionCreate(
+                question_text="Could you confirm your name, company/brand name, and best contact email?",
+                question_type="text",
+                options=[],
+                is_required=True,
+                developer_note="Needed so we can personalize the final project brief.",
+                ai_generated=True,
+            )
+        )
+
+    return result
+
+
 def _fallback_initial_analysis(project: ProjectDetailOut) -> dict[str, Any]:
     snippet = project.client_request.strip()[:140]
+    extracted_meta = _extract_heuristic_metadata(project)
     return {
         "clarity_score": 52,
         "ai_summary": f"Initial request for {project.name} captured. Core goal is identified, but technical scope, user roles, and edge cases need client confirmation.",
+        "extracted_metadata": extracted_meta,
         "confirmed_requirements": [
             {
                 "title": f"{project.project_type} Core Scope",
@@ -212,8 +332,8 @@ def _fallback_initial_analysis(project: ProjectDetailOut) -> dict[str, Any]:
             },
         ],
         "brief_sections": {
-            "overview": f"{project.name} for {project.client_name}: {snippet}",
-            "scope_included": [f"Core {project.project_type} workflow described by client"],
+            "overview": f"{project.name}: {snippet}",
+            "scope_included": [f"Core {extracted_meta['project_type']} workflow described by client"],
             "out_of_scope": ["To be finalized after client form submission"],
             "deliverables": ["Working application", "Deployment & handoff documentation"],
             "risks_and_assumptions": ["Pending client answers on integrations and roles"],
@@ -223,7 +343,7 @@ def _fallback_initial_analysis(project: ProjectDetailOut) -> dict[str, Any]:
 
 async def analyze_project_request(
     project: ProjectDetailOut, model_router: ModelRouter
-) -> tuple[int, str, dict[str, Any], list[QuestionCreate]]:
+) -> tuple[int, str, dict[str, Any], list[QuestionCreate], dict[str, str]]:
     user_prompt = (
         f"Project Name: {project.name}\n"
         f"Project Type: {project.project_type}\n"
@@ -245,7 +365,53 @@ async def analyze_project_request(
 
     clarity_score = max(0, min(100, int(payload.get("clarity_score") or 55)))
     ai_summary = str(payload.get("ai_summary") or "").strip()
-    suggested_questions = _parse_suggested_questions(payload.get("suggested_questions"))
+
+    raw_meta = payload.get("extracted_metadata")
+    heuristic_meta = _extract_heuristic_metadata(project)
+    extracted_metadata: dict[str, str] = {
+        "project_type": (
+            str(raw_meta.get("project_type") or "").strip()
+            if isinstance(raw_meta, dict)
+            else ""
+        )
+        or heuristic_meta["project_type"],
+        "client_name": (
+            str(raw_meta.get("client_name") or "").strip()
+            if isinstance(raw_meta, dict)
+            else ""
+        )
+        or heuristic_meta["client_name"],
+        "client_company": (
+            str(raw_meta.get("client_company") or "").strip()
+            if isinstance(raw_meta, dict)
+            else ""
+        )
+        or heuristic_meta["client_company"],
+        "client_email": (
+            str(raw_meta.get("client_email") or "").strip()
+            if isinstance(raw_meta, dict)
+            else ""
+        )
+        or heuristic_meta["client_email"],
+        "deadline": (
+            str(raw_meta.get("deadline") or "").strip()
+            if isinstance(raw_meta, dict)
+            else ""
+        )
+        or heuristic_meta["deadline"],
+        "budget": (
+            str(raw_meta.get("budget") or "").strip()
+            if isinstance(raw_meta, dict)
+            else ""
+        )
+        or heuristic_meta["budget"],
+    }
+
+    suggested_questions = _ensure_missing_metadata_questions(
+        _parse_suggested_questions(payload.get("suggested_questions")),
+        project,
+        extracted_metadata,
+    )
 
     analysis = {
         "confirmed_requirements": payload.get("confirmed_requirements") or [],
@@ -253,8 +419,9 @@ async def analyze_project_request(
         "missing_items": payload.get("missing_items") or [],
         "developer_suggestions": payload.get("developer_suggestions") or [],
         "brief_sections": payload.get("brief_sections") or {},
+        "extracted_metadata": extracted_metadata,
     }
-    return clarity_score, ai_summary, analysis, suggested_questions
+    return clarity_score, ai_summary, analysis, suggested_questions, extracted_metadata
 
 
 async def generate_questions_from_prompt(

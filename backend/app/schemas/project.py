@@ -7,8 +7,8 @@ LinkStatus = Literal["draft", "shared", "submitted", "analyzed"]
 
 class ProjectCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=160)
-    project_type: str = Field(default="Web App", max_length=80)
-    client_name: str = Field(..., min_length=1, max_length=120)
+    project_type: str = Field(default="Auto-detect", max_length=80)
+    client_name: str = Field(default="", max_length=120)
     client_email: str = Field(default="", max_length=160)
     client_company: str = Field(default="", max_length=160)
     deadline: str = Field(default="", max_length=60)

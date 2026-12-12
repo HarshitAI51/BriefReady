@@ -19,69 +19,23 @@ class NewProjectDialog extends ConsumerStatefulWidget {
 class _NewProjectDialogState extends ConsumerState<NewProjectDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
-  final _clientNameCtrl = TextEditingController();
-  final _clientCompanyCtrl = TextEditingController();
-  final _clientEmailCtrl = TextEditingController();
-  final _deadlineCtrl = TextEditingController();
-  final _budgetCtrl = TextEditingController();
   final _requestCtrl = TextEditingController();
-  final _notesCtrl = TextEditingController();
 
-  String _projectType = 'SaaS / Web App';
   bool _isSaving = false;
   String? _error;
-
-  static const _projectTypes = [
-    'SaaS / Web App',
-    'Mobile App',
-    'E-Commerce',
-    'AI / Automation',
-    'API / Backend',
-    'Design / Branding',
-    'Other',
-  ];
 
   @override
   void dispose() {
     _nameCtrl.dispose();
-    _clientNameCtrl.dispose();
-    _clientCompanyCtrl.dispose();
-    _clientEmailCtrl.dispose();
-    _deadlineCtrl.dispose();
-    _budgetCtrl.dispose();
     _requestCtrl.dispose();
-    _notesCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickDeadline() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: now.add(const Duration(days: 21)),
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 730)),
-    );
-    if (picked != null) {
-      final mm = picked.month.toString().padLeft(2, '0');
-      final dd = picked.day.toString().padLeft(2, '0');
-      _deadlineCtrl.text = '${picked.year}-$mm-$dd';
-    }
   }
 
   void _fillSample() {
     setState(() {
       _nameCtrl.text = 'PulseFit Trainer & Booking App';
-      _projectType = 'Mobile App';
-      _clientNameCtrl.text = 'Marcus Vance';
-      _clientCompanyCtrl.text = 'PulseFit Studio';
-      _clientEmailCtrl.text = 'marcus@pulsefit.co';
-      _deadlineCtrl.text = '2026-02-20';
-      _budgetCtrl.text = '\$8,000';
       _requestCtrl.text =
-          'We want a mobile app where gym members can book personal trainers, view weekly workout plans, and pay monthly subscriptions. Trainers need a separate view to approve bookings. Needs a clean dark/light UI and push reminders.';
-      _notesCtrl.text =
-          'Confirm iOS + Android via Flutter, Stripe vs RevenueCat for subscriptions, and whether trainer payouts happen in-app.';
+          'Hi, I am Marcus from PulseFit Studio. We want a mobile app where gym members can book personal trainers, view weekly workout plans, and pay monthly subscriptions. Trainers need a separate view to approve bookings.';
     });
   }
 
@@ -96,14 +50,7 @@ class _NewProjectDialogState extends ConsumerState<NewProjectDialog> {
       final ProjectDetail created =
           await ref.read(projectsListProvider.notifier).createProject(
                 name: _nameCtrl.text.trim(),
-                projectType: _projectType,
-                clientName: _clientNameCtrl.text.trim(),
-                clientEmail: _clientEmailCtrl.text.trim(),
-                clientCompany: _clientCompanyCtrl.text.trim(),
-                deadline: _deadlineCtrl.text.trim(),
-                budget: _budgetCtrl.text.trim(),
                 clientRequest: _requestCtrl.text.trim(),
-                specialNotes: _notesCtrl.text.trim(),
               );
       if (mounted) {
         Navigator.of(context).pop(created);
@@ -120,14 +67,12 @@ class _NewProjectDialogState extends ConsumerState<NewProjectDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isWide = MediaQuery.sizeOf(context).width >= 700;
-
     return Dialog(
       backgroundColor: AppColors.white,
       shape: RoundedRectangleBorder(borderRadius: AppRadius.cardRadius),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760, maxHeight: 780),
+        constraints: const BoxConstraints(maxWidth: 620, maxHeight: 700),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -155,7 +100,7 @@ class _NewProjectDialogState extends ConsumerState<NewProjectDialog> {
                       children: [
                         Text('Create New Project', style: AppTypography.cardHeading()),
                         Text(
-                          'Save client details, raw request, and notes to your workspace.',
+                          'Enter a project name and paste the client message—AI extracts the rest.',
                           style: AppTypography.supporting(),
                         ),
                       ],
@@ -164,7 +109,7 @@ class _NewProjectDialogState extends ConsumerState<NewProjectDialog> {
                   TextButton.icon(
                     onPressed: _fillSample,
                     icon: const Icon(Icons.auto_awesome_rounded, size: 15),
-                    label: const Text('Fill Sample'),
+                    label: const Text('Sample'),
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
@@ -197,97 +142,58 @@ class _NewProjectDialogState extends ConsumerState<NewProjectDialog> {
                           ),
                         ),
                       ],
-                      _twoCol(
-                        isWide,
-                        _field(
-                          label: 'Project Name *',
-                          controller: _nameCtrl,
-                          hint: 'e.g. NovaCart Order Portal',
-                          validator: (v) =>
-                              (v == null || v.trim().length < 2) ? 'Enter a project name' : null,
+                      Text('Project Name *', style: AppTypography.label()),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        controller: _nameCtrl,
+                        decoration: const InputDecoration(
+                          hintText: 'e.g. NovaCart Order Portal',
                         ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Project Type', style: AppTypography.label()),
-                            const SizedBox(height: 6),
-                            DropdownButtonFormField<String>(
-                              value: _projectType,
-                              items: _projectTypes
-                                  .map((t) => DropdownMenuItem(value: t, child: Text(t)))
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) setState(() => _projectType = v);
-                              },
-                            ),
-                          ],
-                        ),
+                        validator: (v) =>
+                            (v == null || v.trim().length < 2) ? 'Enter a project name' : null,
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      _twoCol(
-                        isWide,
-                        _field(
-                          label: 'Client Name *',
-                          controller: _clientNameCtrl,
-                          hint: 'e.g. Sarah Jenkins',
-                          validator: (v) =>
-                              (v == null || v.trim().isEmpty) ? 'Enter client name' : null,
-                        ),
-                        _field(
-                          label: 'Client Company',
-                          controller: _clientCompanyCtrl,
-                          hint: 'e.g. NovaCart Retail',
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      _twoCol(
-                        isWide,
-                        _field(
-                          label: 'Client Email / Contact',
-                          controller: _clientEmailCtrl,
-                          hint: 'e.g. sarah@novacart.io',
-                        ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _field(
-                                label: 'Target Deadline',
-                                controller: _deadlineCtrl,
-                                hint: 'YYYY-MM-DD',
-                                suffixIcon: IconButton(
-                                  icon: const Icon(Icons.calendar_today_rounded, size: 17),
-                                  onPressed: _pickDeadline,
-                                  tooltip: 'Pick date',
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _field(
-                                label: 'Budget',
-                                controller: _budgetCtrl,
-                                hint: 'e.g. \$5,000',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      _field(
-                        label: 'Client Request / Raw Message *',
+                      Text('Client Message *', style: AppTypography.label()),
+                      const SizedBox(height: 6),
+                      TextFormField(
                         controller: _requestCtrl,
-                        hint: 'Paste the client\'s email, chat message, or project idea here...',
-                        maxLines: 5,
+                        maxLines: 7,
+                        decoration: const InputDecoration(
+                          hintText:
+                              'Paste the client\'s email, chat message, or project idea here...',
+                        ),
                         validator: (v) => (v == null || v.trim().length < 10)
                             ? 'Please enter at least 10 characters'
                             : null,
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                      _field(
-                        label: 'Developer Special Notes (Internal)',
-                        controller: _notesCtrl,
-                        hint: 'Tech stack preferences, risks to watch, or internal reminders...',
-                        maxLines: 2,
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.lightBlue.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.blue.withValues(alpha: 0.16),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 16,
+                              color: AppColors.blue,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'AI extracts project type, client info, budget, and deadline from the message—and adds form questions for anything missing.',
+                                style: AppTypography.supporting(color: AppColors.navy)
+                                    .copyWith(fontSize: 12.5),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -306,7 +212,7 @@ class _NewProjectDialogState extends ConsumerState<NewProjectDialog> {
                   ),
                   const SizedBox(width: 12),
                   PrimaryButton(
-                    label: 'Create Project',
+                    label: _isSaving ? 'Analyzing...' : 'Analyze & Create',
                     icon: Icons.arrow_forward_rounded,
                     isLoading: _isSaving,
                     onPressed: _submit,
@@ -317,52 +223,6 @@ class _NewProjectDialogState extends ConsumerState<NewProjectDialog> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _twoCol(bool isWide, Widget left, Widget right) {
-    if (!isWide) {
-      return Column(
-        children: [
-          left,
-          const SizedBox(height: AppSpacing.md),
-          right,
-        ],
-      );
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: left),
-        const SizedBox(width: 16),
-        Expanded(child: right),
-      ],
-    );
-  }
-
-  Widget _field({
-    required String label,
-    required TextEditingController controller,
-    String? hint,
-    int maxLines = 1,
-    Widget? suffixIcon,
-    String? Function(String?)? validator,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: AppTypography.label()),
-        const SizedBox(height: 6),
-        TextFormField(
-          controller: controller,
-          maxLines: maxLines,
-          validator: validator,
-          decoration: InputDecoration(
-            hintText: hint,
-            suffixIcon: suffixIcon,
-          ),
-        ),
-      ],
     );
   }
 }
